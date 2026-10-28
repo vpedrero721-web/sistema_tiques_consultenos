@@ -1,0 +1,28 @@
+{% extends "mesa_ayuda/base.html" %}
+
+{% block title %}Iniciar sesión | Consúltenos{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 480px; margin: 45px auto;">
+    <h1>Bienvenida a Consúltenos</h1>
+
+    <p>Ingresa tus credenciales para acceder a la mesa de ayuda.</p>
+
+    {% if form.errors %}
+        <p class="error">
+            Usuario o contraseña incorrectos.
+            Comprueba tus datos e inténtalo nuevamente.
+        </p>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button class="btn" type="submit">
+            Iniciar sesión
+        </button>
+    </form>
+</section>
+{% endblock %}

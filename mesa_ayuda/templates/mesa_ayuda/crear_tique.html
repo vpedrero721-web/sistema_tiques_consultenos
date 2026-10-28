@@ -1,0 +1,52 @@
+{% extends "mesa_ayuda/base.html" %}
+
+{% block title %}Crear tique | Consúltenos{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Crear nuevo tique</h1>
+
+    <p>
+        Completa los datos del cliente y describe el requerimiento.
+        El sistema registrará automáticamente quién crea el tique.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="field
+                    {% if field.name == 'detalle_servicio' or field.name == 'detalle_problema' %}
+                        full
+                    {% endif %}">
+
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                        <p class="error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="actions">
+            <button class="btn" type="submit">
+                Crear y previsualizar
+            </button>
+
+            <a class="btn btn-secondary" href="{% url 'inicio' %}">
+                Cancelar
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}

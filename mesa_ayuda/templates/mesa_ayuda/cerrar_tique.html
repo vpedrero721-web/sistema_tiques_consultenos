@@ -1,0 +1,54 @@
+{% extends "mesa_ayuda/base.html" %}
+
+{% block title %}Resolver tique | Consúltenos{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Resolver tique {{ tique.folio }}</h1>
+
+    <p>
+        Cliente: <strong>{{ tique.cliente_nombre }}</strong>
+    </p>
+
+    <p>
+        Área responsable:
+        <strong>{{ tique.area_destino.nombre }}</strong>
+    </p>
+
+    <p>
+        Revisa el requerimiento y selecciona el resultado.
+        La observación de cierre es obligatoria.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% for error in field.errors %}
+                    <p class="error">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+
+        <div class="actions">
+            <button type="submit" class="btn">
+                Registrar resultado y cerrar
+            </button>
+
+            <a
+                class="btn btn-secondary"
+                href="{% url 'previsualizar_tique' tique.pk %}"
+            >
+                Cancelar
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}

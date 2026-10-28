@@ -1,0 +1,85 @@
+{% extends "mesa_ayuda/base.html" %}
+
+{% block title %}{{ tique.folio }} | Consúltenos{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Tique creado correctamente</h1>
+
+    <p>
+        Este es el resumen del requerimiento registrado.
+    </p>
+
+    <h2>Folio: {{ tique.folio }}</h2>
+
+    <div class="detail">
+        <strong>Estado</strong>
+        {{ tique.get_estado_display }}
+    </div>
+
+    <div class="detail">
+        <strong>Nombre del cliente</strong>
+        {{ tique.cliente_nombre }}
+    </div>
+
+    <div class="detail">
+        <strong>RUT del cliente</strong>
+        {{ tique.cliente_rut }}
+    </div>
+
+    <div class="detail">
+        <strong>Teléfono</strong>
+        {{ tique.cliente_telefono }}
+    </div>
+
+    <div class="detail">
+        <strong>Correo electrónico</strong>
+        {{ tique.cliente_correo }}
+    </div>
+
+    <div class="detail">
+        <strong>Tipo de tique</strong>
+        {{ tique.tipo }}
+    </div>
+
+    <div class="detail">
+        <strong>Criticidad</strong>
+        {{ tique.criticidad }}
+    </div>
+
+    <div class="detail">
+        <strong>Detalle del servicio</strong>
+        {{ tique.detalle_servicio|linebreaksbr }}
+    </div>
+
+    <div class="detail">
+        <strong>Detalle del problema</strong>
+        {{ tique.detalle_problema|linebreaksbr }}
+    </div>
+
+    <div class="detail">
+        <strong>Área de destino</strong>
+        {{ tique.area_destino|default:"Pendiente de derivación" }}
+    </div>
+
+    <div class="detail">
+        <strong>Ejecutivo creador</strong>
+        {{ tique.creado_por.username }}
+    </div>
+
+    <div class="detail">
+        <strong>Fecha de creación</strong>
+        {{ tique.fecha_creacion|date:"d/m/Y H:i" }}
+    </div>
+
+    <div class="actions">
+        <a class="btn" href="{% url 'inicio' %}">
+            Volver al listado
+        </a>
+
+        <a class="btn btn-secondary" href="{% url 'crear_tique' %}">
+            Crear otro tique
+        </a>
+    </div>
+</section>
+{% endblock %}

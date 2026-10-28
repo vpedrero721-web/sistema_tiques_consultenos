@@ -1,0 +1,165 @@
+{% extends "mesa_ayuda/base.html" %}
+
+{% block title %}Inicio | Consúltenos{% endblock %}
+
+{% block content %}
+
+<!-- Encabezado del sistema -->
+<section class="panel">
+    <h1>Mesa de ayuda</h1>
+
+    <p>
+        Bienvenida al sistema de gestión de requerimientos
+        de Consúltenos.
+    </p>
+
+    {% if user.tipo_usuario == "EJECUTIVO_MESA" %}
+        <a class="btn" href="{% url 'crear_tique' %}">
+            + Crear nuevo tique
+        </a>
+    {% endif %}
+
+    {% if user.tipo_usuario == "JEFE_MESA" %}
+        <a class="btn" href="/admin/">
+            Administración del sistema
+        </a>
+    {% endif %}
+</section>
+
+
+<!-- Filtros disponibles para el jefe de mesa -->
+{% if user.tipo_usuario == "JEFE_MESA" %}
+<section class="panel">
+    <h2>Filtros de búsqueda</h2>
+
+    <form method="get">
+        <div class="form-grid">
+
+            {% for field in filtro_form %}
+                <div class="field">
+
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                        <p class="error">{{ error }}</p>
+                    {% endfor %}
+
+                </div>
+            {% endfor %}
+
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn">
+                Buscar tiques
+            </button>
+
+            <a href="{% url 'inicio' %}"
+               class="btn btn-secondary">
+                Limpiar filtros
+            </a>
+        </div>
+    </form>
+</section>
+{% endif %}
+
+
+<!-- Tabla principal de tiques -->
+<section class="panel">
+    <h2>Listado de tiques</h2>
+
+    <div class="table-wrap">
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Ejecutivo creador</th>
+                    <th>Fecha de creación</th>
+                    <th>Tipo</th>
+                    <th>Criticidad</th>
+                    <th>Área de destino</th>
+                    <th>Estado</th>
+                    <th>Ejecutivo que cerró</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for tique in tiques %}
+                    <tr>
+                        <!-- Folio -->
+                        <td>{{ tique.folio }}</td>
+
+                        <!-- Ejecutivo que creó el tique -->
+                        <td>{{ tique.creado_por.username }}</td>
+
+                        <!-- Fecha de creación -->
+                        <td>
+                            {{ tique.fecha_creacion|date:"d/m/Y H:i" }}
+                        </td>
+
+                        <!-- Tipo de tique -->
+                        <td>{{ tique.tipo }}</td>
+
+                        <!-- Criticidad -->
+                        <td>{{ tique.criticidad }}</td>
+
+                        <!-- Área responsable -->
+                        <td>
+                            {{ tique.area_destino|default:"Pendiente" }}
+                        </td>
+
+                        <!-- Estado actual -->
+                        <td>{{ tique.get_estado_display }}</td>
+
+                        <!-- Ejecutivo responsable del cierre -->
+                        <td>
+                            {% if tique.cerrado_por %}
+                                {{ tique.cerrado_por.username }}
+                            {% else %}
+                                Pendiente
+                            {% endif %}
+                        </td>
+
+                        <!-- Acciones disponibles -->
+                        <td>
+                            <a href="{% url 'previsualizar_tique' tique.pk %}">
+                                Ver resumen
+                            </a>
+
+                            {% if user.tipo_usuario == "EJECUTIVO_MESA" and tique.creado_por_id == user.id and tique.estado == "NUEVO" %}
+                                <br>
+                                <a href="{% url 'derivar_tique' tique.pk %}">
+                                    Derivar
+                                </a>
+                            {% endif %}
+
+                            {% if user.tipo_usuario == "EJECUTIVO_AREA" and user.area_id == tique.area_destino_id and tique.estado == "A_RESOLUCION" %}
+                                <br>
+                                <a href="{% url 'cerrar_tique' tique.pk %}">
+                                    Resolver/cerrar
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            No hay tiques disponibles para mostrar.
+                        </td>
+                    </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}
