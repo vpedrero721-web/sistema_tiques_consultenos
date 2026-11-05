@@ -12,7 +12,13 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from datetime import timedelta
 from pathlib import Path
+import mimetypes
 import os
+
+# Corrige el registro de MIME de Windows para que el CSS y JS del admin se sirvan con
+# los tipos correctos en desarrollo, sin tocar la configuración de DEBUG ni producción.
+mimetypes.add_type("text/css", ".css", True)
+mimetypes.add_type("text/javascript", ".js", True)
 
 from django.core.management.utils import get_random_secret_key
 
