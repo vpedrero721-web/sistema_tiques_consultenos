@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.utils import timezone
 
 from .forms import (
@@ -14,6 +14,7 @@ from .forms import (
 )
 
 from .models import Tique, HistorialTique, Usuario
+from .signals import registrar_evento
 
 
 def obtener_tique_autorizado(request, pk):
@@ -28,29 +29,36 @@ def obtener_tique_autorizado(request, pk):
     )
 
     if request.user.tipo_usuario == Usuario.TipoUsuario.JEFE_MESA:
-        return get_object_or_404(tiques, pk=pk)
+        tique = tiques.filter(pk=pk).first()
+        if tique:
+            return tique
+        registrar_evento(request, request.user.pk, "acceso_denegado_404", pk)
+        raise Http404("Tique no encontrado.")
 
     if request.user.tipo_usuario == Usuario.TipoUsuario.EJECUTIVO_MESA:
-        return get_object_or_404(
-            tiques,
-            pk=pk,
-            creado_por=request.user,
-        )
+        tique = tiques.filter(pk=pk, creado_por=request.user).first()
+        if tique:
+            return tique
+        registrar_evento(request, request.user.pk, "acceso_denegado_404", pk)
+        raise Http404("Tique no encontrado.")
 
     if (
         request.user.tipo_usuario == Usuario.TipoUsuario.EJECUTIVO_AREA
         and request.user.area_id
     ):
-        return get_object_or_404(
-            tiques,
+        tique = tiques.filter(
             pk=pk,
             area_destino_id=request.user.area_id,
-        )
+        ).first()
+        if tique:
+            return tique
+        registrar_evento(request, request.user.pk, "acceso_denegado_404", pk)
+        raise Http404("Tique no encontrado.")
 
+    registrar_evento(request, request.user.pk, "acceso_denegado_404", pk)
     raise Http404("Tique no encontrado.")
 
 
-@login_required
 @login_required
 def inicio(request):
     """Muestra los tiques autorizados y permite filtrarlos al jefe."""
@@ -134,6 +142,9 @@ def crear_tique(request):
         request.user.tipo_usuario
         != Usuario.TipoUsuario.EJECUTIVO_MESA
     ):
+        registrar_evento(
+            request, request.user.pk, "acceso_denegado_403"
+        )
         raise PermissionDenied(
             "Este perfil no puede crear tiques."
         )
@@ -193,15 +204,22 @@ def derivar_tique(request, pk):
         request.user.tipo_usuario
         != Usuario.TipoUsuario.EJECUTIVO_MESA
     ):
+        registrar_evento(
+            request, request.user.pk, "acceso_denegado_403", pk
+        )
         raise PermissionDenied(
             "Solo un ejecutivo de mesa puede derivar tiques."
         )
 
-    tique = get_object_or_404(
-        Tique,
+    tique = Tique.objects.filter(
         pk=pk,
         creado_por=request.user,
-    )
+    ).first()
+    if not tique:
+        registrar_evento(
+            request, request.user.pk, "acceso_denegado_404", pk
+        )
+        raise Http404("Tique no encontrado.")
 
     if tique.estado != Tique.Estado.NUEVO:
         messages.error(
@@ -265,15 +283,22 @@ def cerrar_tique(request, pk):
         != Usuario.TipoUsuario.EJECUTIVO_AREA
         or not request.user.area_id
     ):
+        registrar_evento(
+            request, request.user.pk, "acceso_denegado_403", pk
+        )
         raise PermissionDenied(
             "Solo un ejecutivo de área puede cerrar tiques."
         )
 
-    tique = get_object_or_404(
-        Tique,
+    tique = Tique.objects.filter(
         pk=pk,
         area_destino_id=request.user.area_id,
-    )
+    ).first()
+    if not tique:
+        registrar_evento(
+            request, request.user.pk, "acceso_denegado_404", pk
+        )
+        raise Http404("Tique no encontrado.")
 
     if tique.estado != Tique.Estado.A_RESOLUCION:
         messages.error(
@@ -312,7 +337,10 @@ def cerrar_tique(request, pk):
                     tique=tique,
                     actor=request.user,
                     accion="Cierre",
-                    detalle=observacion,
+                    detalle=(
+                        f"Cierre como "
+                        f"{tique.get_estado_display()}"
+                    ),
                     estado_anterior=estado_anterior,
                     estado_nuevo=nuevo_estado,
                 )

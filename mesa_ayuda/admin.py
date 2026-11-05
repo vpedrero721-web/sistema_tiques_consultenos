@@ -62,6 +62,31 @@ class UsuarioAdmin(UserAdmin):
         # Nunca se eliminan cuentas desde este panel.
         return False
 
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        if not request.user.is_superuser:
+            queryset = queryset.exclude(is_superuser=True)
+        return queryset
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = list(super().get_readonly_fields(request, obj))
+        if not request.user.is_superuser:
+            fields.extend(
+                ("is_superuser", "user_permissions", "groups", "is_staff")
+            )
+        return tuple(fields)
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if not request.user.is_superuser:
+            choices = [
+                choice
+                for choice in form.base_fields["tipo_usuario"].choices
+                if choice[0] != Usuario.TipoUsuario.JEFE_MESA
+                or (obj and obj.tipo_usuario == Usuario.TipoUsuario.JEFE_MESA)
+            ]
+            form.base_fields["tipo_usuario"].choices = choices
+        return form
 
 # =========================================================
 # ÁREAS
@@ -165,6 +190,9 @@ class TiqueAdmin(admin.ModelAdmin):
     list_display = (
         "folio",
         "cliente_nombre",
+        "cliente_rut_enmascarado",
+        "cliente_telefono_enmascarado",
+        "cliente_correo_enmascarado",
         "tipo",
         "criticidad",
         "area_destino",
@@ -184,7 +212,6 @@ class TiqueAdmin(admin.ModelAdmin):
 
     search_fields = (
         "cliente_nombre",
-        "cliente_rut",
         "creado_por__username",
         "cerrado_por__username",
     )
@@ -192,9 +219,9 @@ class TiqueAdmin(admin.ModelAdmin):
     readonly_fields = (
         "folio",
         "cliente_nombre",
-        "cliente_rut",
-        "cliente_telefono",
-        "cliente_correo",
+        "cliente_rut_enmascarado",
+        "cliente_telefono_enmascarado",
+        "cliente_correo_enmascarado",
         "tipo",
         "criticidad",
         "detalle_servicio",
@@ -215,6 +242,18 @@ class TiqueAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    @admin.display(description="RUT (enmascarado)")
+    def cliente_rut_enmascarado(self, obj):
+        return obj.rut_enmascarado
+
+    @admin.display(description="Teléfono (enmascarado)")
+    def cliente_telefono_enmascarado(self, obj):
+        return obj.telefono_enmascarado
+
+    @admin.display(description="Correo (enmascarado)")
+    def cliente_correo_enmascarado(self, obj):
+        return obj.correo_enmascarado
 
 
 # =========================================================

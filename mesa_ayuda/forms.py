@@ -1,5 +1,11 @@
 from django import forms
 from .models import Tique, TipoTique, Criticidad, Area, Usuario
+from .validaciones import (
+    validar_nombre,
+    validar_rut,
+    validar_telefono,
+    validar_texto_acotado,
+)
 
 class TiqueForm(forms.ModelForm):
     """Formulario para registrar un tique."""
@@ -35,7 +41,7 @@ class TiqueForm(forms.ModelForm):
             "cliente_rut": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "Ej.: 12345678-5",
+                    "placeholder": "Ej.: 1111111-4",
                     "maxlength": 12,
                 }
             ),
@@ -50,10 +56,10 @@ class TiqueForm(forms.ModelForm):
                 attrs={"class": "form-control"}
             ),
             "detalle_servicio": forms.Textarea(
-                attrs={"class": "form-control", "rows": 3}
+                attrs={"class": "form-control", "rows": 3, "maxlength": 1000}
             ),
             "detalle_problema": forms.Textarea(
-                attrs={"class": "form-control", "rows": 5}
+                attrs={"class": "form-control", "rows": 5, "maxlength": 1000}
             ),
         }
 
@@ -66,66 +72,25 @@ class TiqueForm(forms.ModelForm):
         self.fields["criticidad"].queryset = Criticidad.objects.filter(
             activo=True
         )
+
+    def clean_cliente_nombre(self):
+        return validar_nombre(self.cleaned_data["cliente_nombre"])
+
     def clean_cliente_rut(self):
-        """Valida y normaliza el RUT chileno."""
+        return validar_rut(self.cleaned_data["cliente_rut"])
 
-        rut = self.cleaned_data.get("cliente_rut", "")
-        rut = rut.strip().upper()
+    def clean_cliente_telefono(self):
+        return validar_telefono(self.cleaned_data["cliente_telefono"])
 
-        # Acepta RUT escrito con puntos y guion.
-        rut = rut.replace(".", "").replace("-", "").replace(" ", "")
+    def clean_detalle_servicio(self):
+        return validar_texto_acotado(
+            self.cleaned_data["detalle_servicio"], 10, 1000
+        )
 
-        # Un RUT habitual tiene 7 u 8 dígitos antes del DV.
-        if len(rut) not in (8, 9):
-            raise forms.ValidationError(
-                "El RUT debe contener 7 u 8 dígitos "
-                "antes del dígito verificador."
-            )
-
-        cuerpo = rut[:-1]
-        digito_verificador = rut[-1]
-
-        if not cuerpo.isdigit():
-            raise forms.ValidationError(
-                "El cuerpo del RUT debe contener solamente números."
-            )
-
-        if not (
-            digito_verificador.isdigit()
-            or digito_verificador == "K"
-        ):
-            raise forms.ValidationError(
-                "El dígito verificador debe ser un número o K."
-            )
-
-        # Calcula el dígito verificador mediante módulo 11.
-        suma = 0
-        multiplicador = 2
-
-        for digito in reversed(cuerpo):
-            suma += int(digito) * multiplicador
-
-            multiplicador += 1
-            if multiplicador > 7:
-                multiplicador = 2
-
-        resultado = 11 - (suma % 11)
-
-        if resultado == 11:
-            esperado = "0"
-        elif resultado == 10:
-            esperado = "K"
-        else:
-            esperado = str(resultado)
-
-        if digito_verificador != esperado:
-            raise forms.ValidationError(
-                "El RUT ingresado no es válido. "
-                "Comprueba el dígito verificador."
-            )
-
-        # Guarda el RUT normalizado, por ejemplo: 12345678-5.
-        return f"{cuerpo}-{digito_verificador}"
+    def clean_detalle_problema(self):
+        return validar_texto_acotado(
+            self.cleaned_data["detalle_problema"], 10, 1000
+        )
 
 class DerivarTiqueForm(forms.ModelForm):
     """Permite seleccionar el área que resolverá el tique."""
@@ -170,6 +135,7 @@ class CierreTiqueForm(forms.Form):
     observacion_cierre = forms.CharField(
         label="Observación de cierre",
         required=True,
+        max_length=1000,
         widget=forms.Textarea(
             attrs={
                 "class": "form-control",
@@ -181,6 +147,11 @@ class CierreTiqueForm(forms.Form):
             }
         ),
     )
+
+    def clean_observacion_cierre(self):
+        return validar_texto_acotado(
+            self.cleaned_data["observacion_cierre"], 1, 1000
+        )
 class ReporteTiqueForm(forms.Form):
     """Filtros para consultar los tiques del sistema."""
 

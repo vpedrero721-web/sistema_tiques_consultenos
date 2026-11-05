@@ -24,17 +24,29 @@
 
     <div class="detail">
         <strong>RUT del cliente</strong>
-        {{ tique.cliente_rut }}
+        {% if user.tipo_usuario == "JEFE_MESA" %}
+            {{ tique.rut_enmascarado }}
+        {% else %}
+            {{ tique.cliente_rut }}
+        {% endif %}
     </div>
 
     <div class="detail">
         <strong>Teléfono</strong>
-        {{ tique.cliente_telefono }}
+        {% if user.tipo_usuario == "JEFE_MESA" %}
+            {{ tique.telefono_enmascarado }}
+        {% else %}
+            {{ tique.cliente_telefono }}
+        {% endif %}
     </div>
 
     <div class="detail">
         <strong>Correo electrónico</strong>
-        {{ tique.cliente_correo }}
+        {% if user.tipo_usuario == "JEFE_MESA" %}
+            {{ tique.correo_enmascarado }}
+        {% else %}
+            {{ tique.cliente_correo }}
+        {% endif %}
     </div>
 
     <div class="detail">

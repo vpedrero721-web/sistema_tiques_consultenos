@@ -1,6 +1,7 @@
 
 # Create your models here.
 from django.contrib.auth.models import AbstractUser, UserManager
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -58,6 +59,33 @@ class Usuario(AbstractUser):
     )
 
     objects = UsuarioManager()
+
+    def clean(self):
+        super().clean()
+        if self.tipo_usuario == self.TipoUsuario.EJECUTIVO_AREA and not self.area_id:
+            raise ValidationError({"area": "El ejecutivo de área debe tener un área asignada."})
+        if self.tipo_usuario != self.TipoUsuario.EJECUTIVO_AREA and self.area_id:
+            raise ValidationError({"area": "Solo los ejecutivos de área pueden tener un área asignada."})
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if not self.is_superuser:
+            self.is_staff = self.tipo_usuario == self.TipoUsuario.JEFE_MESA
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"is_staff"}
+
+        super().save(*args, **kwargs)
+
+        from .permissions import configurar_grupo_jefe
+
+        if self.tipo_usuario == self.TipoUsuario.JEFE_MESA:
+            configurar_grupo_jefe().user_set.add(self)
+        else:
+            from django.contrib.auth.models import Group
+
+            group = Group.objects.filter(name="Jefe de mesa").first()
+            if group:
+                group.user_set.remove(self)
 
     def __str__(self):
         return f"{self.username} - {self.get_tipo_usuario_display()}"
@@ -170,6 +198,25 @@ class Tique(models.Model):
         if self.pk:
             return f"CON-{self.pk:06d}"
         return "Sin folio"
+
+    @property
+    def rut_enmascarado(self):
+        cuerpo, separador, dv = self.cliente_rut.rpartition("-")
+        if not separador:
+            cuerpo, dv = self.cliente_rut[:-1], self.cliente_rut[-1:]
+        visible = cuerpo[-3:]
+        return f"{'*' * max(len(cuerpo) - len(visible), 0)}{visible}-{dv}"
+
+    @property
+    def telefono_enmascarado(self):
+        return f"{'*' * max(len(self.cliente_telefono) - 3, 0)}{self.cliente_telefono[-3:]}"
+
+    @property
+    def correo_enmascarado(self):
+        local, separador, dominio = self.cliente_correo.partition("@")
+        if not separador:
+            return "***"
+        return f"{local[:1]}***@{dominio}"
 
     def __str__(self):
         return f"{self.folio} - {self.cliente_nombre}"
